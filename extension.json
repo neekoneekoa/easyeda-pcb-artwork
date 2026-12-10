@@ -1,0 +1,43 @@
+{
+  "name": "pcb-artwork",
+  "uuid": "f5204a13c9cd428881d01c55b3c126eb",
+  "displayName": "PCB 外观图案",
+  "description": "在嘉立创EDA专业版 PCB 中预览图案并写入原生顶层丝印。",
+  "version": "0.1.0",
+  "publisher": "",
+  "engines": {
+    "eda": "^4.1.0"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "extension-store",
+    "url": ""
+  },
+  "categories": "Other",
+  "keywords": [
+    "Tool"
+  ],
+  "images": {
+    "logo": "./images/logo.png"
+  },
+  "homepage": "",
+  "bugs": "",
+  "activationEvents": {},
+  "entry": "./dist/index",
+  "dependentExtensions": {},
+  "headerMenus": {
+    "pcb": [
+      {
+        "menuItems": [
+          {
+            "registerFn": "openArtwork",
+            "id": "pcb-artwork-open",
+            "title": "打开图案面板"
+          }
+        ],
+        "id": "pcb-artwork",
+        "title": "PCB 外观图案"
+      }
+    ]
+  }
+}

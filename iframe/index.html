@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>PCB 外观图案</title>
+	<style>
+		* { box-sizing: border-box }
+		body { background: #101923; color: #e8f0f3; font: 14px/1.5 "Microsoft YaHei", sans-serif; margin: 0; padding: 20px }
+		h1 { margin: 0 0 12px; font-size: 21px }
+		.preview { display: block; width: 100%; height: 224px; border: 1px solid #39615f; border-radius: 8px; background: #173430 }
+		.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0 }
+		label { display: grid; gap: 4px }
+		input, select, button { font: inherit; border: 1px solid #567279; border-radius: 5px; background: #1c2b36; color: inherit; padding: 7px; width: 100% }
+		button { width: auto; cursor: pointer; background: #97e4cb; color: #10271e; font-weight: 700 }
+		button:disabled { opacity: .48; cursor: default }
+		.note { color: #c1d0d6; margin: 8px 0 }
+		.actions { display: flex; flex-wrap: wrap; gap: 8px }
+		output { display: block; min-height: 2em; margin-top: 8px }
+	</style>
+	<script src="./artwork.js" defer></script>
+</head>
+<body>
+	<h1>PCB 外观图案</h1>
+	<form id="artwork">
+		<canvas id="preview" class="preview" width="1000" height="448" aria-label="独立图案预览"></canvas>
+		<div class="grid">
+			<label>图案<select name="pattern"><option value="wave">波纹</option><option value="diamond">菱形</option></select></label>
+			<label>宽度（mm）<input name="width" type="number" value="8" min="1" max="200" step="any" required></label>
+			<label>线宽（mm）<input name="stroke" type="number" value="0.2" min="0.1" max="5" step="any" required></label>
+			<label>中心 X（mm）<input name="x" type="number" placeholder="按 PCB 坐标填写" step="any" required></label>
+			<label>中心 Y（mm）<input name="y" type="number" placeholder="按 PCB 坐标填写" step="any" required></label>
+			<label>逆时针旋转（°）<input name="angle" type="number" value="0" step="any" required></label>
+		</div>
+		<p class="note">预览只显示图案形状和方向。请在 PCB 工程副本中确认有足够空间，再写入顶层丝印。</p>
+		<div class="actions">
+			<button id="write" type="submit" disabled>写入顶层丝印</button>
+			<button id="undo" type="button" disabled>移除上次写入</button>
+		</div>
+		<output id="status" role="status">填写 PCB 中心坐标后即可写入。</output>
+	</form>
+</body>
+</html>
