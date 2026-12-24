@@ -2,8 +2,8 @@
   "name": "pcb-artwork",
   "uuid": "f5204a13c9cd428881d01c55b3c126eb",
   "displayName": "PCB 外观图案",
-  "description": "在嘉立创EDA专业版 PCB 中预览图案并写入原生顶层丝印。",
-  "version": "0.1.0",
+  "description": "批量整理丝印文字尺寸与位置，控制位号和名称显隐，支持丝印图层隐藏及透明度。",
+  "version": "0.3.0",
   "publisher": "",
   "engines": {
     "eda": "^4.1.0"
@@ -29,6 +29,11 @@
     "pcb": [
       {
         "menuItems": [
+          {
+            "registerFn": "openSilkscreen",
+            "id": "pcb-silkscreen-open",
+            "title": "丝印整理"
+          },
           {
             "registerFn": "openArtwork",
             "id": "pcb-artwork-open",

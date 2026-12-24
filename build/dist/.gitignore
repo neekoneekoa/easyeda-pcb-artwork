@@ -1,2 +1,5 @@
 *.zip
 *.eext
+
+/silk-live-*.json
+/editor-preview.png
