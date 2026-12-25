@@ -16,6 +16,10 @@ export function openSilkscreen(): void {
 	eda.sys_IFrame.openIFrame('/iframe/silkscreen.html', 760, 900, 'pcb-silkscreen-manager');
 }
 
+export function showPadAdjustmentComingSoon(): void {
+	eda.sys_Message.showToastMessage('焊盘调整，敬请期待。');
+}
+
 export function openUniqueIdAudit(): void {
 	eda.sys_IFrame.openIFrame('/iframe/unique-id-audit.html', 720, 540, 'pcb-unique-id-audit');
 }

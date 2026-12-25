@@ -1,9 +1,9 @@
 {
 	"name": "pcb-artwork",
 	"uuid": "f5204a13c9cd428881d01c55b3c126eb",
-	"displayName": "妮蔲板绘工坊",
+	"displayName": "宵宫板绘工坊",
 	"description": "测试阶段。嘉立创 EDA 专业版工具集，支持批量整理 PCB 丝印、把图片转换成 PCB 工艺图案、检查元件唯一 ID，以及预览替换原理图器件并核对连线。",
-	"version": "0.3.7",
+	"version": "0.3.13",
 	"publisher": "",
 	"engines": {
 		"eda": "^4.1.0"
@@ -29,21 +29,21 @@
 		"home": [
 			{
 				"id": "pcb-artwork-home",
-				"title": "妮蔲板绘工坊",
+				"title": "宵宫板绘工坊",
 				"registerFn": "openAbout"
 			}
 		],
 		"blank": [
 			{
 				"id": "pcb-artwork-blank",
-				"title": "妮蔲板绘工坊",
+				"title": "宵宫板绘工坊",
 				"registerFn": "openAbout"
 			}
 		],
 		"sch": [
 			{
 				"id": "pcb-artwork-schematic",
-				"title": "妮蔲板绘工坊",
+				"title": "宵宫板绘工坊",
 				"menuItems": [
 					{
 						"id": "pcb-artwork-schematic-standardize",
@@ -52,7 +52,7 @@
 					},
 					{
 						"id": "pcb-artwork-sch-about",
-						"title": "关于妮蔲板绘工坊",
+						"title": "关于宵宫板绘工坊",
 						"registerFn": "openAbout"
 					}
 				]
@@ -64,7 +64,12 @@
 					{
 						"registerFn": "openSilkscreen",
 						"id": "pcb-silkscreen-open",
-						"title": "丝印整理"
+						"title": "丝印调整"
+					},
+					{
+						"registerFn": "showPadAdjustmentComingSoon",
+						"id": "pcb-pad-adjustment",
+						"title": "焊盘调整（敬请期待）"
 					},
 					{
 						"registerFn": "openArtwork",
@@ -79,11 +84,11 @@
 					{
 						"registerFn": "openAbout",
 						"id": "pcb-artwork-pcb-about",
-						"title": "关于妮蔲板绘工坊"
+						"title": "关于宵宫板绘工坊"
 					}
 				],
 				"id": "pcb-artwork",
-				"title": "妮蔲板绘工坊"
+				"title": "宵宫板绘工坊"
 			}
 		]
 	}

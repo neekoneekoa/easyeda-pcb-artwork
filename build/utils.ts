@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { build } from 'esbuild';
 import fs from 'fs-extra';
 import ignore from 'ignore';
 import JSZip from 'jszip';
@@ -67,10 +68,43 @@ export function getPackageFileList(rootDir: string): Array<string> {
  */
 export async function packageExtension(rootDir: string, outputPath: string): Promise<void> {
 	const fileList = getPackageFileList(rootDir);
+	const silkPanel = 'iframe/silkscreen.js';
+	const silkPage = 'iframe/silkscreen.html';
+	// Keep the panel self-contained in the editor's iframe.
+	const panel = await build({
+		entryPoints: [path.join(rootDir, silkPanel)],
+		bundle: true,
+		format: 'iife',
+		platform: 'browser',
+		write: false,
+	});
 
 	const zip = new JSZip();
 	for (const file of fileList) {
-		zip.file(file, fs.createReadStream(path.join(rootDir, file)));
+		const filePath = path.join(rootDir, file);
+		if (file === silkPanel) {
+			continue;
+		}
+		if (file === silkPage) {
+			const html = await fs.readFile(filePath, 'utf8');
+			const tag = '<script type="module" src="./silkscreen.js"></script>';
+			if (!html.includes(tag) || !html.includes('</body>')) {
+				throw new Error('Silkscreen panel script placeholder is missing.');
+			}
+			const script = panel.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+			zip.file(file, html.replace(tag, '').replace('</body>', () => `<script>
+try {
+${script}
+} catch (error) {
+	const message = '丝印面板启动失败：' + (error?.message || String(error));
+	document.getElementById('status').textContent = message;
+	document.getElementById('summary').textContent = message;
+}
+</script></body>`));
+		}
+		else {
+			zip.file(file, fs.createReadStream(filePath));
+		}
 	}
 
 	const nodeStream = zip.generateNodeStream({ type: 'nodebuffer', streamFiles: true, compression: 'DEFLATE', compressionOptions: { level: 9 } });
