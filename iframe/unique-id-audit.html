@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8">
+	<title>元件唯一 ID 检查</title>
+	<style>
+		body { background: #101923; color: #e8f0f3; font: 14px/1.5 "Microsoft YaHei", sans-serif; margin: 20px; }
+		h1 { font-size: 20px; }
+		table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+		th, td { padding: 8px; text-align: left; border-bottom: 1px solid #456068; overflow-wrap: anywhere; }
+		td:nth-child(2) { white-space: pre-wrap; font-family: monospace; }
+		button { font: inherit; padding: 5px 12px; }
+	</style>
+	<script type="module" src="./unique-id-audit.js"></script>
+</head>
+<body>
+	<h1>元件唯一 ID 检查</h1>
+	<button id="scan">重新检查</button>
+	<p id="status" role="status">正在读取当前 PCB…</p>
+	<table id="results" hidden>
+		<thead><tr><th>元件位号</th><th>唯一 ID</th><th>检查结果</th></tr></thead>
+		<tbody id="rows"></tbody>
+	</table>
+</body>
+</html>

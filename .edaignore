@@ -16,5 +16,5 @@
 /tsconfig.json
 .eslintcache
 debug.log
-/README.md
+/README.*.md
 /tests/

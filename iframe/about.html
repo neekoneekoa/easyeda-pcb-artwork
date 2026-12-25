@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>关于妮蔲板绘工坊</title>
+	<style>
+		body { margin: 0; background: #101923; color: #e8f0f3; font: 14px/1.65 "Microsoft YaHei", sans-serif; }
+		main { max-width: 660px; margin: auto; padding: 24px; }
+		header { display: flex; align-items: center; gap: 16px; }
+		header img { width: 64px; height: 64px; border-radius: 12px; }
+		h1, header p { margin: 0; }
+		h1 { font-size: 24px; }
+		h2 { font-size: 16px; margin: 20px 0 8px; }
+		ul, ol { margin: 0; padding-inline-start: 22px; }
+		li + li { margin-top: 6px; }
+		a { color: #9dd5fa; }
+	</style>
+</head>
+<body>
+	<main>
+		<header>
+			<img src="../images/logo.png" alt="">
+			<div><h1>妮蔲板绘工坊</h1><p>嘉立创 EDA 专业版 · PCB 丝印、图案与原理图器件工具</p></div>
+		</header>
+		<p><strong>当前处于测试阶段。</strong> 请在工程副本上试用。PCB 写入后请检查 DRC 和 Gerber，原理图器件替换后请复核网络连接。</p>
+		<section>
+			<h2>功能与使用方式</h2>
+			<p>从首页或空白页进入这里时，先打开工程里的 PCB 或原理图标签页，再从顶部「妮蔲板绘工坊」菜单选择对应功能。</p>
+			<ul>
+				<li><strong>丝印整理</strong>　PCB 页打开「妮蔲板绘工坊 → 丝印整理」。选择对象和板面，调整文字大小、位置或显隐，预览后应用。</li>
+				<li><strong>工艺图案</strong>　PCB 页打开「妮蔲板绘工坊 → 打开图案面板」。导入图片，调节分色和尺寸，在空白区域生成丝印、铜或阻焊开窗图元，再检查 DRC 和 Gerber。</li>
+				<li><strong>唯一 ID 检查</strong>　PCB 页打开「妮蔲板绘工坊 → 检查元件唯一 ID」，查看缺失或含可疑字符的 ID。</li>
+				<li><strong>器件替换与连线复核</strong>　原理图页打开「妮蔲板绘工坊 → 器件替换与标准化」。可用同页器件作样板，或按立创料号匹配。预览并确认替换，再运行「连接标准化」核对原网络。</li>
+			</ul>
+		</section>
+		<section>
+			<h2>未来愿景</h2>
+			<p>让丝印标注和 PCB 图案能在同一套流程中完成。计划加入签名和标签模板、关键网络标注、空白区与避让检查，再探索彩色丝印和 AI 辅助设计。</p>
+		</section>
+		<section>
+			<h2>联系与源码</h2>
+			<ul>
+				<li>问题反馈与功能建议 <a href="https://github.com/neekoneekoa/easyeda-pcb-artwork/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a></li>
+				<li>抖音 ID　待补充</li>
+				<li>Git 仓库 <a href="https://github.com/neekoneekoa/easyeda-pcb-artwork" target="_blank" rel="noopener noreferrer">neekoneekoa/easyeda-pcb-artwork</a></li>
+			</ul>
+		</section>
+	</main>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8">
+	<title>器件替换与标准化</title>
+	<style>
+		body { background:#101923; color:#e8f0f3; font:14px/1.5 "Microsoft YaHei",sans-serif; margin:20px }
+		h1 { font-size:20px }
+		button { font:inherit; padding:6px 9px; margin:0 6px 6px 0 }
+		table { width:100%; border-collapse:collapse }
+		th, td { padding:7px; text-align:left; border-bottom:1px solid #456068; overflow-wrap:anywhere }
+	</style>
+	<script type="module" src="./schematic-standardizer-panel.js"></script>
+</head>
+<body>
+	<h1>器件替换与标准化</h1>
+	<p>在当前原理图页选一个器件作为样板，然后选中要替换的器件并预览。</p>
+	<button id="capture-sample">设为替换样板</button>
+	<button id="preview-sample" disabled>预览样板替换</button>
+	<span id="sample">尚未选定样板</span>
+	<hr>
+	<button id="preview">按立创料号预览</button>
+	<button id="replace" disabled>器件标准化</button>
+	<button id="reconnect">连接标准化</button>
+	<button id="finish">确认已复核</button>
+	<p id="status" role="status">请选择要操作的器件。</p>
+	<table><thead><tr><th>位号</th><th>匹配结果或复核项</th></tr></thead><tbody id="results"></tbody></table>
+</body>
+</html>
