@@ -1,62 +1,156 @@
-import { SilkService, MIL_PER_MM } from './silkscreen-core.js';
-const $=id=>document.getElementById(id);
-let plan;let busy=false;let previousUnit='mil';
-function service() { if(typeof eda==='undefined') throw new Error('请从嘉立创 EDA 专业版的 PCB 菜单打开「丝印调整」。');return new SilkService(eda,localStorage); }
-function options() { return Object.fromEntries(['scope','side','unit','position','designator','name'].map(k=>[k,$(k).value]).concat(['fontSize','lineWidth','gap'].map(k=>[k,Number($(k).value)]),[['resize',$('resize').checked],['roles',['designator','name','string','other'].filter(r=>$(`role-${r}`).checked)]])); }
-function buttons() { document.querySelectorAll('input,select').forEach(i=>i.disabled=busy);document.querySelectorAll('button').forEach(b=>b.disabled=busy);$('apply').disabled=busy||!plan?.changes.length; }
-async function run(action) { if(busy)return;busy=true;buttons();$('status').textContent='正在处理，请稍候…';try { await action(); } catch(e) { $('status').textContent=e.message; }finally{busy=false;buttons();} }
-function clearPlan(message = '参数已变化，请点击「读取当前丝印」更新预览。') {
-	plan = undefined;
-	$('changes').replaceChildren();
-	$('summary').textContent = message;
-	buttons();
+import { SilkService, MIL_PER_MM, fitSilkRatio, unsupported } from './silkscreen-core.js';
+
+const $ = id => document.getElementById(id);
+const service = typeof eda === 'undefined' ? undefined : new SilkService(eda, localStorage);
+let busy = false;
+let previousUnit = $('unit').value;
+let lastEdited = 'lineWidth';
+
+function adjustRatio(id) {
+	if (!$('resize').checked) return;
+	const corrected = fitSilkRatio($('fontSize').valueAsNumber, $('lineWidth').valueAsNumber, id);
+	if (corrected !== undefined) $(id).value = corrected;
 }
-async function preview(updateStatus = true) {
-	plan=undefined;$('changes').replaceChildren();$('summary').textContent='';plan=await service().plan(options());
-	$('summary').textContent=`目标 ${plan.count} 个；将修改 ${plan.changes.length} 个；跳过锁定 ${plan.locked} 个；无法定位 ${plan.unplaced} 个；自动避让未找到位置 ${plan.conflicts} 个。`;
-	$('changes').replaceChildren();
-	for(const c of plan.changes.slice(0,100)) { const row=document.createElement('tr');for(const text of [`${c.kind==='attribute'?'属性文字':'普通文字'} · ${c.id}`,JSON.stringify(c.after)]) { const cell=document.createElement('td');cell.textContent=text;row.append(cell); }$('changes').append(row); }
-	if (!updateStatus) return;
-	$('status').textContent='预览已读取，点击应用后写入 PCB。';
-	if (!plan.changes.length) $('status').textContent=plan.count ? '找到文字，但已经符合目标参数。' : '未找到符合条件的可调整文字，请检查板面、类型或选区。';
+
+for (const id of ['fontSize', 'lineWidth']) {
+	$(id).oninput = () => { lastEdited = id; };
+	$(id).onchange = () => {
+		lastEdited = id;
+		adjustRatio(id);
+	};
 }
-$('preview').onclick=()=>run(preview);
-$('autoRead').onchange = () => {
-	if ($('autoRead').checked) void run(preview);
-};
-$('auto').onclick=()=>run(async()=>{ $('resize').checked=true;$('unit').value='mil';previousUnit='mil';$('fontSize').value=30;$('lineWidth').value=5;$('gap').value=10;$('position').value='auto';$('designator').value='show';$('name').value='hide';$('role-designator').checked=true;$('role-name').checked=true;await preview(); });
-$('apply').onclick = () => run(async () => {
-	if (!plan) return;
-	const n = await service().apply(plan);
-	clearPlan('修改已完成，请重新读取以继续。');
-	$('status').textContent = `已修改并回读确认 ${n} 个文字对象。可恢复上次修改，请运行 DRC 检查。`;
-	if ($('autoRead').checked) {
-		try {
-			await preview(false);
-		} catch (error) {
-			clearPlan(`应用已完成，自动读取失败：${error.message}。请点击「读取当前丝印」重试。`);
-		}
+
+function options() {
+	return {
+		scope: $('scope').value,
+		side: $('side').value,
+		unit: $('unit').value,
+		position: $('position').value,
+		secondary: $('secondary').value,
+		allDirections: $('allDirections').checked,
+		rotate: $('rotate').checked,
+		searchFar: true,
+		designator: $('designator').value,
+		name: $('name').value,
+		fontSize: $('fontSize').valueAsNumber,
+		lineWidth: $('lineWidth').valueAsNumber,
+		gap: $('gap').valueAsNumber,
+		resize: $('resize').checked,
+		numberMarker: $('numberMarker').checked,
+		arrowMarker: $('arrowMarker').checked,
+		avoidPads: $('avoidPads').checked,
+		avoidSilk: $('avoidSilk').checked,
+		avoidBody: $('avoidBody').checked,
+		roles: ['designator', 'name', 'string', 'other'].filter(role => $('role-' + role).checked),
+	};
+}
+
+function updateControls() {
+	for (const input of document.querySelectorAll('input, select')) input.disabled = busy;
+	$('allDirections').disabled = busy || ($('position').value==='keep' && $('secondary').value==='keep');
+	$('execute').disabled = busy || !service;
+	$('undo').disabled = busy || !service?.load()?.changes?.length;
+	for (const id of ['lockSilk', 'unlockSilk', 'clearNumbers', 'saveSnapshot', 'restoreSnapshot']) $(id).disabled = busy || !service;
+}
+
+async function run(action, status = $('status')) {
+	if (busy || !service) return;
+	busy = true;
+	updateControls();
+	status.textContent = '正在处理，请稍候…';
+	if (status === $('status')) $('summary').textContent = '';
+	try {
+		await action();
+	} catch (error) {
+		status.textContent = unsupported(error) && /^\s*not (implemented|supported)\s*\.?$/i.test(error?.message ?? String(error))
+			? '当前 EDA 客户端不支持这项操作。请更新客户端后重试。'
+			: error?.message ?? String(error);
+	} finally {
+		busy = false;
+		updateControls();
 	}
-});
-$('undo').onclick=()=>run(async()=>{ const n=await service().restore();clearPlan();$('status').textContent=`已恢复 ${n} 个文字对象。`; });
-$('keep').onclick=()=>run(async()=>{const s=service();const record=s.load();if(!record?.changes?.length){$('status').textContent='没有待保留的修改。';return;}await s.assert(record.doc);if(!window.confirm('保留已修改文字并清除插件的这一批恢复记录？'))return;s.save(null);$('status').textContent='已保留修改，插件恢复记录已清除。'; });
-for(const [id,action] of [['hide','hide'],['show','show'],['fade','fade'],['restoreView','restore']]) $(id).onclick=()=>run(async()=>{await service().display(action,$('side').value,Number($('transparency').value));$('status').textContent=action==='restore'?'已恢复之前的丝印图层显示状态。':'丝印图层显示已调整；图元内容未修改。';});
-$('drc').onclick=()=>run(async()=>{const s=service();const doc=await s.document();const result=await eda.pcb_Drc.check(true,false,true);await s.assert(doc);$('drcOutput').hidden=false;$('drcOutput').textContent=JSON.stringify(result,null,2);$('status').textContent=result.length?'DRC 有返回结果，请查看详细分组；分组数不是违规总数。':'DRC 返回空结果。';});
-for (const input of document.querySelectorAll('[data-preview-parameters] input, [data-preview-parameters] select')) {
-	input.addEventListener('change', () => {
-		if (input.id === 'unit' && previousUnit !== input.value) {
-			const factor = input.value === 'mm' ? 1 / MIL_PER_MM : MIL_PER_MM;
-			for (const id of ['fontSize', 'lineWidth', 'gap']) {
-				if ($(id).value !== '') $(id).value = Number((Number($(id).value) * factor).toPrecision(10));
-			}
-			previousUnit = input.value;
-		}
-		clearPlan();
-		if ($('autoRead').checked) void run(preview);
-	});
 }
-buttons();
 
-$('status').textContent=typeof eda==='undefined' ? '请从嘉立创 EDA 专业版的 PCB 菜单打开。' : '已就绪。点击「读取当前丝印」查看调整预览。';
+$('execute').onclick = () => run(async () => {
+	adjustRatio(lastEdited);
+	const plan = await service.plan(options());
+	if (plan.warnings.length) $('summary').textContent = '本次检查不完整：' + plan.warnings.join('、') + '。请在 PCB 中复核。';
+	const count = await service.apply(plan);
+	$('status').textContent = count
+		? '已调整 ' + count + ' 个丝印文字。请核对结果后在嘉立创 EDA 中保存工程。'
+		: plan.conflicts ? '没有找到合适的放置位置。' : plan.locked ? '本次没有改动，部分丝印已锁定。' : plan.count ? '当前丝印已符合设置。' : '未找到符合条件的丝印文字，请检查范围和类型。';
+	$('summary').textContent += ($('summary').textContent ? '\n' : '') + '跳过锁定 ' + plan.locked + ' 个，无法定位 ' + plan.unplaced
+		+ ' 个，自动避让未找到位置 ' + plan.conflicts + ' 个。'
+		+ (plan.rotated ? ' 竖排 ' + plan.rotated + ' 项。' : '')
+		+ (plan.relocated ? ' 无标记外移 ' + plan.relocated + ' 项。' : '')
+		+ (plan.markers.length ? ' 新增 ' + plan.markers.length + ' 个标记图元。' : '')
+		+ (plan.lockedLabels.length ? '\n锁定并保留原位：' + plan.lockedLabels.slice(0,20).join('、') : '')
+		+ (plan.unresolved.length ? '\n未找到位置，保留原位：' + plan.unresolved.slice(0,20).join('、') : '');
+});
 
-$('summary').textContent = typeof eda === 'undefined' ? '尚未连接 PCB 编辑器。' : '默认读取整板双面丝印。需要局部调整时，可改用选中的文字或器件。';
+$('undo').onclick = () => run(async () => {
+	const count = await service.restore();
+	$('status').textContent = count
+		? '已撤回最近一次调整。请在嘉立创 EDA 中保存工程。'
+		: '没有可以撤回的调整。';
+});
+
+const lockStatus = $('lockStatus');
+const snapshotStatus = $('snapshotStatus');
+$('saveSnapshot').onclick = () => run(async () => {
+	const count = await service.saveSnapshot();
+	snapshotStatus.textContent = '已保存当前 PCB 的 ' + count + ' 项丝印文字状态。';
+}, snapshotStatus);
+$('restoreSnapshot').onclick = () => run(async () => {
+	const {restored,removed,failed} = await service.restoreSnapshot();
+	snapshotStatus.textContent = '已恢复 ' + restored + ' 项丝印文字，移除 ' + removed + ' 个新增标记。'
+		+ (failed.length ? '\n未恢复 ' + failed.length + ' 项：' + failed.slice(0,10).join('、') : '')
+		+ (restored||removed ? '\n请核对后在嘉立创 EDA 中保存工程。' : '');
+}, snapshotStatus);
+
+$('position').onchange = $('secondary').onchange = () => {
+	const primary = $('position').value;
+	for (const option of $('secondary').options) option.disabled = primary!=='keep' && option.value===primary;
+	if ($('secondary').selectedOptions[0]?.disabled) $('secondary').value = 'keep';
+	updateControls();
+};
+$('clearNumbers').onclick = () => run(async () => {
+	const {removed, failed} = await service.clearNumbers();
+	lockStatus.textContent = [
+		'已清除 ' + removed + ' 个序号标记。',
+		failed.length ? '未清除 ' + failed.length + ' 项：' + failed.slice(0, 10).join('、') : '',
+		removed ? '请核对后在嘉立创 EDA 中保存工程。' : '仅清理本 PCB 有插件记录的序号。',
+	].filter(Boolean).join('\n');
+}, lockStatus);
+
+for (const [id, locked] of [['lockSilk', true], ['unlockSilk', false]]) {
+	$(id).onclick = () => run(async () => {
+		const includeComponents = $('lockComponents').checked;
+		const result = await service.setLocks(locked, includeComponents);
+		const verb = locked ? '锁定' : '解锁';
+		lockStatus.textContent = [
+			'已' + verb + ' ' + result.silk + ' 个丝印图元' + (includeComponents ? '、' + result.components + ' 个元件。' : '。'),
+			result.failed ? result.failed + ' 项未确认写入，请在原 PCB 中核对锁定状态。' : '',
+			...result.issues,
+			result.interrupted,
+			result.silk || result.components || result.failed ? '请核对后在嘉立创 EDA 中保存工程。' : '',
+		].filter(Boolean).join('\n');
+	}, lockStatus);
+}
+
+$('unit').onchange = () => {
+	const unit = $('unit').value;
+	if (unit === previousUnit) return;
+	const factor = unit === 'mm' ? 1 / MIL_PER_MM : MIL_PER_MM;
+	for (const id of ['fontSize', 'lineWidth', 'gap']) {
+		const input = $(id);
+		if (input.value !== '') input.value = input.valueAsNumber * factor;
+	}
+	$('gap').min = unit === 'mm' ? '0.1524' : '6';
+	previousUnit = unit;
+};
+
+updateControls();
+$('status').textContent = service
+	? '设置范围和参数后，点击「执行」。'
+	: '请从嘉立创 EDA 专业版的 PCB 菜单打开。';

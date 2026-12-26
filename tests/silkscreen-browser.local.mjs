@@ -19,42 +19,97 @@ try {
   window.eda={dmt_SelectControl:{getCurrentDocumentInfo:async()=>({documentType:3,uuid:'pcb',tabId:'tab'})},pcb_SelectControl:{getAllSelectedPrimitives_PrimitiveId:async()=>['c']},pcb_PrimitiveComponent:{getAll:async()=>[window.component],get:async()=>window.component},pcb_PrimitiveAttribute:{getAll:async()=>window.attributes,get:async id=>window.attributes.find(a=>a.primitiveId===id),modify:async(id,p)=>Object.assign(window.attributes.find(a=>a.primitiveId===id),p)},pcb_PrimitiveString:{getAll:async()=>[]},pcb_Primitive:{getPrimitivesBBox:async()=>({minX:50,maxX:150,minY:50,maxY:150})},pcb_Layer:{getAllLayers:async()=>window.layers,modifyLayer:async(id,p)=>{Object.assign(window.layers.find(l=>l.id===id),p);return true;},setLayerVisible:async id=>{window.layers.find(l=>l.id===id).layerStatus=1;return true;},setLayerInvisible:async id=>{window.layers.find(l=>l.id===id).layerStatus=2;return true;}},pcb_Drc:{check:async()=>[]}};
  });
  await page.goto(`http://127.0.0.1:${server.address().port}/iframe/silkscreen.html`);
- const previewReady = () => page.waitForFunction(() => !document.querySelector('#apply').disabled);
- assert.equal(await page.locator('#autoRead').isChecked(),false);
- await page.locator('#preview').click();
- await previewReady();
- await page.locator('#fontSize').fill('32');
- await page.locator('#fontSize').press('Tab');
- assert.equal(await page.locator('#apply').isDisabled(),true);
- assert.match(await page.locator('#summary').textContent(),/读取当前丝印/);
- await page.locator('#autoRead').check();
- await previewReady();
+ const waitForStatus = text => page.waitForFunction(value => {
+  return document.querySelector('#status').textContent.includes(value)
+   && !document.querySelector('#execute').disabled;
+ }, text);
+ const fontSize = () => page.evaluate(() => window.attributes[0].fontSize);
+ assert.deepEqual(await page.locator('header button').allTextContents(), ['执行', '撤回']);
+ assert.deepEqual(await page.locator('#lockSilk, #unlockSilk, #clearNumbers').allTextContents(), ['锁定所有丝印', '一键解锁所有丝印', '一键清除已添加的序号']);
+ assert.deepEqual(await page.locator('section:last-of-type button').allTextContents(), ['保存当前丝印', '恢复已保存的丝印']);
+ await page.locator('#position').selectOption('top');
+ assert.equal(await page.locator('#secondary option[value=top]').isDisabled(), true);
+ await page.locator('#secondary').selectOption('left');
+ await page.locator('#secondary').selectOption('keep');
+ await page.locator('#position').selectOption('keep');
+ assert.equal(await page.locator('#lockComponents').isChecked(), false);
+ assert.equal(await page.locator('#undo').isDisabled(), true);
+ await page.locator('#unit').selectOption('mm');
+ assert.ok(Math.abs(Number(await page.locator('#fontSize').inputValue())-1.016)<1e-10);
+ await page.locator('#unit').selectOption('mil');
+ for (const id of ['numberMarker','arrowMarker','avoidPads','avoidSilk','avoidBody']) assert.equal(await page.locator('#'+id).count(),1);
+ await page.locator('#gap').fill('5.9');
+ await page.locator('#execute').click();
+ await waitForStatus('至少为 6 mil');
+ await page.locator('#gap').fill('6');
+ await page.locator('#saveSnapshot').click();
+ await page.waitForFunction(() => document.querySelector('#snapshotStatus').textContent.includes('已保存当前 PCB 的 2 项'));
+ for (const id of ['avoidPads','avoidSilk','avoidBody']) await page.locator('#'+id).uncheck();
+ await page.evaluate(() => {
+  window.eda.pcb_PrimitiveArc = {getAll: async () => { throw new Error('Not implemented'); }};
+ });
+ await page.locator('#avoidSilk').check();
+ await page.locator('#execute').click();
+ await waitForStatus('已调整 2 个丝印文字');
+ assert.match(await page.locator('#summary').textContent(), /本次检查不完整.*丝印线条或图案/);
+ await page.locator('#avoidSilk').uncheck();
+ assert.match(await page.locator('#status').textContent(), /保存工程/);
+ assert.equal(await fontSize(), 40);
+ await page.locator('#lineWidth').fill('6.5');
+ await page.locator('#fontSize').fill('42');
+ await page.locator('#execute').click();
+ await waitForStatus('已调整 2 个丝印文字');
+ assert.equal(await fontSize(), 42);
+ await page.locator('#execute').click();
+ await waitForStatus('当前丝印已符合设置');
+ assert.equal(await page.locator('#undo').isEnabled(), true);
+ await page.locator('#undo').click();
+ await waitForStatus('已撤回最近一次调整');
+ assert.equal(await fontSize(), 40);
+ assert.equal(await page.locator('#undo').isDisabled(), true);
+ await page.locator('#fontSize').fill('20');
+ await page.locator('#lineWidth').fill('2');
+ await page.locator('#lineWidth').press('Tab');
+ assert.equal(Number(await page.locator('#lineWidth').inputValue()),3);
  await page.locator('#fontSize').fill('35');
- await page.locator('#fontSize').press('Tab');
- await previewReady();
- assert.match(await page.locator('#changes').textContent(),/"fontSize":35/);
- assert.equal(await page.evaluate(()=>window.attributes[0].fontSize),40);
- await page.locator('#transparency').fill('65');
- await page.locator('#transparency').press('Tab');
- assert.match(await page.locator('#changes').textContent(),/"fontSize":35/);
- await page.locator('#transparency').fill('60');
- await page.locator('#transparency').press('Tab');
- await page.locator('#autoRead').uncheck();
- await page.locator('#unit').selectOption('mm');assert.ok(Math.abs(Number(await page.locator('#fontSize').inputValue())-.889)<1e-6);
- assert.equal(await page.locator('#apply').isDisabled(),true);
- await page.locator('#autoRead').check();
- await previewReady();
- await page.locator('#auto').click();await page.waitForFunction(()=>!document.querySelector('#apply').disabled);
- await page.locator('#apply').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('已修改'));
- await page.waitForFunction(()=>!document.querySelector('#undo').disabled && document.querySelector('#summary').textContent.includes('将修改 0 个'));
- assert.match(await page.locator('#status').textContent(),/可恢复上次修改/);
- assert.equal(await page.evaluate(()=>window.attributes[1].valueVisible),false);assert.equal(await page.evaluate(()=>window.attributes[0].fontSize),30);
- await page.locator('#undo').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('已恢复'));
- assert.equal(await page.evaluate(()=>window.attributes[1].valueVisible),true);
- await page.locator('#hide').click();await page.waitForFunction(()=>window.layers[0].layerStatus===2);
- await page.locator('#fade').click();await page.waitForFunction(()=>window.layers[0].transparency===60);
- await page.locator('#restoreView').click();await page.waitForFunction(()=>window.layers[0].transparency===10);
- await page.locator('#drc').click();await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('DRC 返回空'));
- assert.deepEqual(errors,[]);await page.screenshot({path:'build/dist/silkscreen-preview.png',fullPage:true});
- console.log('PASS browser: manual read, auto read toggle, parameter preview, unit conversion, apply/readback/undo, layers and DRC; no page errors');
+ await page.locator('#execute').click();
+ await waitForStatus('已调整 2 个丝印文字');
+ assert.equal(Number(await page.locator('#fontSize').inputValue()),20);
+ assert.equal(await fontSize(),20);
+ assert.equal(await page.evaluate(()=>window.attributes[0].lineWidth),3);
+ await page.evaluate(() => {
+  window.eda.pcb_PrimitiveComponent.modify = async (_id, patch) => Object.assign(window.component, patch);
+ });
+ await page.locator('#lockSilk').click();
+ await page.waitForFunction(() => document.querySelector('#lockStatus').textContent.includes('已锁定 2 个丝印图元'));
+ assert.deepEqual(await page.evaluate(() => [window.attributes[0].primitiveLock, window.component.primitiveLock]), [true, false]);
+ assert.equal(await page.locator('#undo').isEnabled(), true);
+ await page.evaluate(() => { window.component.primitiveLock = true; });
+ await page.locator('#lockComponents').check();
+ await page.locator('#unlockSilk').click();
+ await page.waitForFunction(() => document.querySelector('#lockStatus').textContent.includes('已解锁 2 个丝印图元、1 个元件'));
+ assert.deepEqual(await page.evaluate(() => [window.attributes[0].primitiveLock, window.component.primitiveLock]), [false, false]);
+ await page.evaluate(() => {
+  const numbers = new Map([
+   ['legacy', {getState_Text: () => '#1', getState_Layer: () => 3, getState_PrimitiveLock: () => false}],
+   ['manual', {getState_Text: () => '#1', getState_Layer: () => 3, getState_PrimitiveLock: () => false}],
+  ]);
+  window.eda.pcb_PrimitiveString.get = async id => numbers.get(id);
+  window.eda.pcb_PrimitiveString.delete = async id => numbers.delete(id);
+  const journal = JSON.parse(localStorage.getItem('pcb-silk-journal-v1'));
+  journal.changes.push({kind: 'string', id: 'legacy', created: true});
+  localStorage.setItem('pcb-silk-journal-v1', JSON.stringify(journal));
+ });
+ await page.locator('#clearNumbers').click();
+ await page.waitForFunction(() => document.querySelector('#lockStatus').textContent.includes('已清除 1 个序号标记'));
+ assert.deepEqual(await page.evaluate(async () => [
+  !!await window.eda.pcb_PrimitiveString.get('legacy'),
+  !!await window.eda.pcb_PrimitiveString.get('manual'),
+ ]), [false, true]);
+ await page.locator('#restoreSnapshot').click();
+ await page.waitForFunction(() => document.querySelector('#snapshotStatus').textContent.includes('已恢复 2 项'));
+ assert.equal(await fontSize(), 40);
+ assert.equal(await page.evaluate(()=>window.attributes[0].lineWidth),6);
+ assert.deepEqual(errors, []);
+ console.log('PASS browser: execute, undo, lock, unlock, component option and tracked number cleanup');
 } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}
